@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.8.0
+
+### Security
+
+- Credentials are masked with `***` before they are logged or emitted
+  ([#31](https://github.com/nominal-systems/dmi-engine-common/issues/31)).
+  `AxiosInterceptor.withParams()` returns the URL with its credential query
+  parameters masked, so every log line and the `raw_data` `url` carry the
+  masked URL, and `filter()`, `debug()`, `extractAccessionIds()` and
+  `handleResponse()` receive it; only a read of a sensitive parameter sees
+  `***`. The emitted `raw_data` `headers` are masked too. With
+  `HTTP_DEBUG=true`, `BaseApiService` prints the masked URL, headers and POST
+  body. The requests themselves are sent unchanged. `raw_data` `body` and
+  `payload` are not masked here.
 
 ### Fixed
 
@@ -58,6 +71,21 @@
   axios interceptors instead of calling `onModuleInit()` gets no duration;
   nothing else changes for it.
 - `ProviderRawData.duration`.
+- `redactUrl()`, `redactHeaders()`, `redactObject()` and
+  `SENSITIVE_PARAM_NAMES`, exported from the package root. URL parameters
+  match by exact name (case ignored); header names and body keys match by
+  substring, so `token_type` or `pageToken` are masked too.
+- `extraSensitiveNames()` on `AxiosInterceptor` and `BaseApiService` (default
+  `[]`), to mask provider-specific parameter, header and key names, and a
+  protected `AxiosInterceptor.redactUrl()` for a full override.
+- `emitAndWait(client, pattern, data, { timeoutMs })`, `EmitFailedError`,
+  `EmitAndWaitOptions` and `DEFAULT_EMIT_TIMEOUT_MS` (10 s)
+  ([#36](https://github.com/nominal-systems/dmi-engine-common/issues/36)).
+  It emits through a `ClientProxy`, waits for the publish to finish, and
+  throws `EmitFailedError` (`pattern`, `cause`, `timedOut`) if the publish
+  fails or does not finish in time, so an integration can emit before it
+  acknowledges the provider. A test double for `emit` must return an
+  observable (`of(undefined)`), not a bare `jest.fn()`.
 
 ## 1.3.0
 
